@@ -194,6 +194,17 @@ async function main(){
     await mobile.locator('#swatches button').nth(3).tap();
     assert((await state(mobile)).entries[0].edits[point.index]);
     await noOverflow(mobile);await photograph(mobile,'mobile-editing',true);
+    await mobile.evaluate(()=>scrollTo(0,0));
+    const pinch=await mobile.context().newCDPSession(mobile);
+    const span=await mobile.locator('#window').boundingBox();
+    const center={x:Math.round(span.x+span.width/2),y:Math.round(span.y+span.height/2)};
+    const fingers=d=>[{x:center.x-d,y:center.y,id:1},{x:center.x+d,y:center.y,id:2}];
+    await pinch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:fingers(25)});
+    for(const distance of [35,47,63,80])await pinch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:fingers(distance)});
+    await pinch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.notEqual(await mobile.locator('#zoom-value').textContent(),'100%');
+    await pinch.detach();
+    await mobile.locator('#fit').tap();
     await mobile.setViewportSize({width:844,height:390});
     await noOverflow(mobile);
 
@@ -205,7 +216,7 @@ async function main(){
       assert(result.ok());assert.deepEqual(pngSize(await result.body()),[1200,630]);
     }
     assert.deepEqual(errors,[]);
-    console.log('Passed Chromium checks for all three windows, five materials, colour-specific floor projection and daylight geometry, transparency, undo/redo, persistence, exhibition, mobile touch, zoom/pan, both PNGs and Advent sharing.');
+    console.log('Passed Chromium checks for all three windows, five materials, colour-specific floor projection and daylight geometry, transparency, undo/redo, persistence, exhibition, mobile touch and pinch, zoom/pan, both PNGs and Advent sharing.');
   } finally {await browser.close();}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -9,7 +9,9 @@ export type Light = { intensity:number; warmth:number; shift:number; length:numb
 export function sunlight(hour:number):Light {
   const relative=(hour-6)/14;
   const elevation=Math.max(0,Math.sin(relative*Math.PI));
-  const warmth=clamp(1.35-elevation*1.12-(hour>=18.5?(hour-18.5)*.8:0));
+  const evening=Math.exp(-((hour-17.5)**2)/3.2);
+  const dawn=Math.exp(-((hour-6.7)**2)/1.4);
+  const warmth=clamp(.19+evening*.70+dawn*.63);
   return { intensity:.1+Math.pow(elevation,.74)*.9, warmth, shift:(hour-12.65)*39, length:66+154*(1-elevation) };
 }
 export function timeText(value:number){
@@ -39,5 +41,5 @@ export function projectFloor(canvas:HTMLCanvasElement, composition:HTMLCanvasEle
     c.restore();
   }
   canvas.style.opacity=String(.17+light.intensity*.61);
-  canvas.style.filter=`blur(${1.25+(1-light.intensity)*1.8}px) sepia(${light.warmth*.35}) saturate(1.32)`;
+  canvas.style.filter=`blur(${1.25+(1-light.intensity)*1.8}px) sepia(${light.warmth*.27}) saturate(1.52)`;
 }

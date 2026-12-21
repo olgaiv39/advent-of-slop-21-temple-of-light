@@ -109,7 +109,9 @@ function scheduleLight(){
     frame=0;
     if(opticsDirty){source=rebuildOptics(design(),getPiece);opticsDirty=false;}
     const light=sunlight(state.hour);
-    $('ambient').style.backgroundColor=`rgba(${state.hour>18.35?'26,37,61':light.warmth>.5?'91,49,22':'57,52,47'},${(.10+(1-light.intensity)*.38).toFixed(3)})`;
+    const glowX=clamp(54-light.shift*.076,18,80);
+    $('ambient').style.background=`radial-gradient(ellipse at ${glowX}% 64%,rgba(247,186,100,${light.warmth*light.intensity*.27}),transparent 71%),
+      rgba(${state.hour>18.35?'26,37,61':'54,49,45'},${(.09+(1-light.intensity)*.39).toFixed(3)})`;
     windowSvg.style.filter=`brightness(${.78+light.intensity*.36}) saturate(${.94+light.warmth*.19}) sepia(${light.warmth*.12})`;
     projectFloor(floor,source,light);
     const stamp=timeText(state.hour);

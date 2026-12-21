@@ -1,32 +1,32 @@
-# My Advent of AI Slop entry
+# Temple of Light
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+The Stained Glass Atelier · Brussels, 1905
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+[Enter the atelier](https://olgaiv39.github.io/advent-of-slop-21-temple-of-light/) · [Advent of AI Slop, Day 21](https://advent-of-slop.quesma.com/day/21/)
 
-## Publishing
+Edit three original Art Nouveau windows, each built from individual SVG pieces. A Canvas 2D floor projection uses the current window’s geometry, colour and transmission. Its perspective, direction, diffusion and intensity shift with the daylight control. The light is an artistic approximation using an uncalibrated room and sun path.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Controls
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+- Select a glass fragment directly, or use the arrow keys while the artwork has focus. Choose a sample or a custom colour, material and transparency. The eyedropper samples another piece into the current brush.
+- Use the zoom buttons, Ctrl or Command plus wheel, or pinch on a touch screen. Drag a zoomed scene to pan.
+- Undo, redo, restore the original or begin with clear glass. Edits and artwork labels save locally per design.
+- Watch a daylight cycle in Exhibition. Use Save & export to download a 2800-pixel-wide PNG of the window or a 3000-pixel-wide framed print.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## References and credits
 
-## More
+The original illustrated room takes cues from [Victor Horta’s Brussels town houses](https://whc.unesco.org/en/list/1005). Material and botanical studies draw on [the Metropolitan Museum of Art’s Tiffany essay](https://www.metmuseum.org/essays/louis-comfort-tiffany-1848-1933) and [the Morse Museum’s glassmaking notes](https://morsemuseum.org/on-exhibit/secrets-of-tiffany-glassmaking). The room is fictional. Its original WebP illustration was created with OpenAI image generation. Every glass contour and material texture was built in code for this project.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Development
 
 ```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
+pnpm install --frozen-lockfile
+pnpm dev
 pnpm build
 ```
+
+TypeScript, Vite, SVG, Canvas 2D and localStorage with no runtime dependencies. The Playwright regression script in `tests/browser.cjs` uses Playwright installed in a separate tooling directory. Set `NODE_PATH` to that directory’s `node_modules` and `PLAY_URL` to the running build. Set `CAPTURE=1` to capture screenshots and create the social preview.
+
+## How it was made
+
+Codex (GPT-6) researched, wrote and implemented the project. OpenAI image generation created the atelier illustration. The image model version and token totals were unavailable.

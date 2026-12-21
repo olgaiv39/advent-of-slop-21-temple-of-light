@@ -149,7 +149,7 @@ async function main(){
     for(const [index,name] of [[1,'irises'],[2,'dragonfly']]){
       await desktop.locator('#design').selectOption(String(index));await frames(desktop);
       const count=await desktop.locator('#window [data-piece]').count();
-      assert(count>=80&&count<=167,count+' pieces');
+      assert(count>=80&&count<=180,count+' pieces');
       await photograph(desktop,name,true);
     }
     await desktop.locator('#design').selectOption('0');

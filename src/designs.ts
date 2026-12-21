@@ -17,6 +17,14 @@ function panel(id: string, title: string, detail: string, compose: (put:Add)=>vo
     const [a,b,c,e,x,y]=matrix??[1,0,0,1,0,0];
     add(name,d,color,material,transmission,[a,b,c,e,x+262,y]);
   });
+  if(id==='dragonfly'){
+    for(const mirror of [1,-1]){
+      const transform:Matrix=[mirror,0,0,1,476,222];
+      for(const [x,y,dy] of [[48,-21,4],[75,-34,5],[101,-46,6],[129,-58,5],[56,25,5],[85,32,5],[113,30,4]] as const){
+        add('Fine wing vein',`M${x-10} ${y+dy}Q${x} ${y-1} ${x+12} ${y-dy}Q${x+3} ${y+2} ${x-10} ${y+dy+2}Z`,'#95c4bb','Cathedral',94,transform);
+      }
+    }
+  }
   return {id,title,detail,pieces};
 }
 const elm = (x:number,y:number,scale:number,degrees=0): Matrix => {
@@ -39,11 +47,26 @@ function sidelights(put:Add,id:string){
       const y=15+i*106, end=y+106;
       add('Sidelight field',`M13 ${y}C91 ${y+25} 177 ${y-32} 251 ${y}V${end}C177 ${end-32} 91 ${end+25} 13 ${end}Z`,set[(i+side)%3]!,'Opalescent',84);
     }
-    add('Whiplash stem','M39 523C-9 432 196 428 106 329C-4 208 178 219 169 118Q165 77 205 44C180 78 175 90 178 121C184 224 24 226 119 325C217 433 5 438 55 525Z',set[3]!,'Rippled',84);
-    add('Leaf at first turn','M134 366C151 315 229 302 238 249C246 331 163 352 134 366Z',set[3]!,'Cathedral',82);
-    add('Leaf at second turn','M79 267C71 220 36 198 30 157C17 214 48 247 79 267Z',set[3]!,'Rippled',78);
-    add('Leaf at the crown','M175 149C192 122 217 122 230 84C234 133 208 150 175 149Z',set[3]!,'Rippled',82);
-    add('Bud', 'M199 52C186 33 207 18 230 23Q228 47 199 52Z',set[4]!,'Hammered',85);
+    const ornaments = id==='peacock' ? [
+      ['Trailing feather','M37 524C74 454 119 429 157 346C180 292 162 215 198 174C227 139 245 156 238 191C228 227 201 231 191 212C174 296 201 329 171 378C131 446 83 464 53 531Z','#238374'],
+      ['Lower feather eye','M73 466C30 438 38 401 63 391C95 379 126 411 105 438Q94 453 73 466Z','#176e75'],
+      ['Upper feather eye','M164 311C111 297 108 257 135 240C173 219 197 263 175 290Z','#174c7c'],
+      ['Crown feather eye','M198 178C161 136 181 103 210 105C240 108 248 141 222 162Z','#247d76'],
+      ['Crown sapphire','M205 151C184 137 193 116 208 117C227 118 226 137 205 151Z','#294776'],
+    ] : id==='irises' ? [
+      ['Sweeping iris stem','M59 533C132 429 118 307 163 176Q176 131 203 86Q169 163 159 257C147 360 134 452 75 533Z','#53794d'],
+      ['Long blade','M94 483C81 408 39 326 55 223C77 323 136 386 94 483Z','#749459'],
+      ['Young blade','M131 420C153 333 223 288 223 205C247 282 191 357 131 420Z','#496e56'],
+      ['Unopened bud','M180 144C172 111 184 76 213 47C232 84 216 122 180 144Z','#574c8a'],
+      ['Bud sheath','M179 145C180 116 192 101 215 92C207 119 196 136 179 145Z','#89915e'],
+    ] : [
+      ['Reed above the water','M40 535C93 451 122 366 114 272C160 354 112 469 55 535Z','#507653'],
+      ['Floating lily pad','M39 450C19 415 77 395 126 423L106 440L135 455C110 477 61 476 39 450Z','#428b73'],
+      ['Water-lily petal','M128 424C96 401 102 376 119 355Q145 380 139 402C148 380 168 371 187 370C183 402 162 421 128 424Z','#c28da8'],
+      ['Far reed','M158 476C206 418 225 343 203 287C244 339 230 413 158 476Z','#638963'],
+      ['Amber reflection','M119 488C158 471 201 484 245 470C224 492 166 497 119 488Z','#c6a463'],
+    ];
+    for(const [name,path,color] of ornaments)add(name!,path!,color!, 'Opalescent',84);
     add('Amber plinth','M9 535Q123 524 257 535V557H9Z',set[4]!,'Hammered',81);
   }
 }
@@ -98,26 +121,35 @@ function feather(put:Add,index:number, start:Point, control:Point, end:Point, sp
     const w=spread*Math.pow(Math.sin(Math.PI*t),.78)*(t*.62+.47);
     return [v.x+v.nx*w*d,v.y+v.ny*w*d];
   };
-  const cut=(a:number,b:number,side:number)=>[a,(2*a+b)/3,(a+2*b)/3,b].map(t=>p(border(t,side))).slice(1).join(' ');
-  const colors=['#316a58','#29735c','#548d7d','#a0a657','#927b43','#458f81','#376665','#858e4d'];
+  const cut=(a:number,b:number,side:number)=>{
+    const start=border(a,side),end=border(b,side);
+    const tangent=(t:number):Point=>{
+      const lo=Math.max(0,t-.005),hi=Math.min(1,t+.005);
+      const u=border(lo,side),v=border(hi,side);
+      return [(v[0]-u[0])/(hi-lo),(v[1]-u[1])/(hi-lo)];
+    };
+    const u=tangent(a),v=tangent(b),dt=(b-a)/3;
+    return [p([start[0]+u[0]*dt,start[1]+u[1]*dt]),p([end[0]-v[0]*dt,end[1]-v[1]*dt]),p(end)].join(' ');
+  };
+  const colors=['#135e46','#087965','#258b87','#778e39','#ad873f','#299e8b','#215367','#667e36'];
   for(const [from,to,offset] of [[.06,.40,0],[.40,.73,3],[.73,1,1]] as const) {
     put(`Tail feather ${index+1}`,`M${p(border(from,1))}C${cut(from,to,1)}L${p(border(to,-1))}C${cut(to,from,-1)}Z`,colors[(index+offset)%colors.length]!,'Opalescent',78);
   }
   const point=curve(.81);
   const matrix=elm(point.x,point.y,1,point.rot);
-  put('Feather eye · gold', 'M-19 0C-12 -17 10 -16 20 -1C13 13 -8 16 -19 0Z','#bd9445','Hammered',80,matrix);
+  put('Feather eye · gold', 'M-19 0C-12 -17 10 -16 20 -1C13 13 -8 16 -19 0Z','#ddaa4c','Hammered',80,matrix);
   put('Feather eye · turquoise','M-12 0C-7 -10 8 -11 14 -1C9 10 -5 11 -12 0Z',index%2?'#2d8e94':'#36a08c','Cathedral',88,matrix);
-  put('Feather eye · sapphire','M-5 1C-5 -7 7 -6 9 -1C7 6 0 8 -5 1Z','#244465','Cathedral',88,matrix);
+  put('Feather eye · sapphire','M-5 1C-5 -7 7 -6 9 -1C7 6 0 8 -5 1Z','#173565','Cathedral',88,matrix);
 }
 
 const peacock=panel('peacock','The Peacock','Sapphire plumage and a sweeping fan of emerald, amber and turquoise.',put=>{
   field(put,['#d5b97c','#cdb185','#e0cb9a','#a7aa82','#cfac6b','#b7ac76']);
   const tail: readonly [Point,Point,Point,number][] = [
-    [[275,239],[156,176],[87,78],31], [[269,258],[160,217],[55,151],37],
-    [[269,273],[163,262],[56,242],40], [[267,291],[147,293],[70,326],40],
+    [[275,239],[156,176],[69,59],40], [[269,258],[160,217],[49,131],44],
+    [[269,273],[163,262],[49,221],46], [[267,291],[147,293],[62,320],46],
     [[275,303],[190,350],[103,408],41], [[278,316],[211,395],[160,478],42],
     [[291,317],[265,418],[228,505],41], [[307,321],[303,412],[304,507],37],
-    [[317,314],[354,397],[371,462],34],
+    [[317,314],[354,397],[378,484],41],
   ];
   tail.forEach(([a,b,c,width],i)=>feather(put,i,a,b,c,width));
   put('Perch','M184 370C253 345 307 369 393 333L397 351C301 387 259 363 190 388Z','#785444','Rippled',60);
@@ -152,16 +184,16 @@ function plantLeaf(put:Add,name:string, x:number,y:number,tx:number,ty:number,be
 }
 function iris(put:Add,x:number,y:number,s:number,angle:number,shade:number){
   const at=elm(x,y,s,angle);
-  const blues=['#66517f','#355581','#4f65a4','#927bad','#3e497c','#655195'];
+  const blues=['#60418d','#244b91','#456bc4','#ad8dcc','#323b83','#7759ab'];
   const pieces: readonly [string,string][]=[
     ['Upright petal','M0 11C-28 3 -23 -40 -6 -66C10 -81 26 -68 25 -45C25 -18 13 -5 0 11Z'],
     ['Upright fold','M-3 -21C-12 -35 -6 -59 5 -72C21 -70 26 -59 24 -43C19 -34 9 -28 -3 -21Z'],
     ['Side standard','M-4 7C-21 -10 -63 -20 -63 -47C-40 -52 -13 -50 2 -20Z'],
     ['Side standard fold','M-61 -46C-40 -45 -23 -29 -14 -13Q-50 -21 -61 -46Z'],
     ['Far standard','M3 9C8 -16 38 -51 60 -49C66 -33 42 -10 3 9Z'],
-    ['Left fall','M-3 3C-36 -16 -68 5 -65 30C-60 51 -43 50 -30 29C-18 17 -8 13 -3 3Z'],
+    ['Left fall','M-3 3C-25 -9 -52 -1 -64 16C-79 39 -71 57 -53 54C-35 50 -34 26 -20 17Q-8 12 -3 3Z'],
     ['Left fall rim','M-64 23C-53 34 -43 30 -28 18C-37 33 -39 48 -54 45C-62 43 -67 34 -64 23Z'],
-    ['Right fall','M3 3C30 -9 63 0 66 23C66 44 49 49 36 32C24 19 13 14 3 3Z'],
+    ['Right fall','M3 3C27 -9 53 -2 65 15C86 42 65 59 50 50C38 44 40 29 24 20Q11 14 3 3Z'],
     ['Right fall rim','M33 19C45 30 55 27 66 22C66 43 50 50 37 34Z'],
     ['Central fall','M-10 5C-3 -8 8 -7 19 6C11 25 25 46 8 61C-4 69 -21 54 -17 34Z'],
     ['Beard','M-6 7Q5 -1 13 7Q6 16 6 36Q-5 30 -6 7Z'],
@@ -183,8 +215,8 @@ const irises=panel('irises','Blue Irises','Blue and violet petals rise through c
 
 function wing(put:Add, left:boolean, hind:boolean) {
   const scale=left?-1:1;
-  const top: Point[]=hind?[[7,7],[37,18],[77,28],[116,25],[144,5]]:[[7,-2],[36,-22],[77,-48],[117,-65],[151,-66]];
-  const bottom: Point[]=hind?[[7,7],[39,44],[83,59],[125,39],[144,5]]:[[7,-2],[42,-4],[85,-17],[129,-43],[151,-66]];
+  const top: Point[]=hind?[[7,7],[37,18],[77,28],[116,25],[144,5]]:[[7,-2],[36,-22],[77,-48],[129,-75],[160,-66]];
+  const bottom: Point[]=hind?[[7,7],[39,44],[83,59],[125,39],[144,5]]:[[7,-2],[42,-4],[85,-17],[140,-48],[160,-66]];
   const P=(station:number,fraction:number):Point=>{
     const [xa,ya]=top[station]!, [xb,yb]=bottom[station]!;
     return [214+scale*(xa+(xb-xa)*fraction),222+ya+(yb-ya)*fraction+(left?5*(station/4):0)];

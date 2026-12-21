@@ -59,9 +59,9 @@ const textures = Object.fromEntries(materials.map(m=>[m,makeTexture(m)])) as Rec
 const defs = '<defs>'+materials.map(m=>`<pattern id="tex-${m}" width="${textures[m].span}" height="${textures[m].span}" patternUnits="userSpaceOnUse"><image width="${textures[m].span}" height="${textures[m].span}" href="${textures[m].url}"/></pattern>`).join('')+
   '<linearGradient id="glass-shine" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff5ce" stop-opacity=".25"/><stop offset=".45" stop-color="#fcf1d2" stop-opacity=".04"/><stop offset="1" stop-color="#171e2b" stop-opacity=".25"/></linearGradient></defs>';
 export function pieceMarkup(piece:Design['pieces'][number], g:Glass) {
-  return `<path class="dye" d="${piece.d}" fill="${visibleColor(g)}" stroke="#262820" stroke-width="2.15" stroke-linejoin="round"/>
+  return `<path class="dye" d="${piece.d}" fill="${visibleColor(g)}" stroke="#28271e" stroke-width="2.35" stroke-linejoin="round"/>
     <path d="${piece.d}" fill="url(#tex-${g.material})" opacity="${strength[g.material]}" pointer-events="none"/>
-    <path d="${piece.d}" fill="none" stroke="#b09a6b" opacity=".38" stroke-width=".58" pointer-events="none"/>`;
+    <path d="${piece.d}" fill="none" stroke="#cfab70" opacity=".43" stroke-width=".58" pointer-events="none"/>`;
 }
 export function glassMarkup(design:Design, lookup:(i:number)=>Glass, interactive=false){
   return `${defs}<rect width="${W}" height="${H}" fill="#b3a57b"/>

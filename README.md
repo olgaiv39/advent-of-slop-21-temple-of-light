@@ -30,3 +30,7 @@ TypeScript, Vite, SVG, Canvas 2D and localStorage with no runtime dependencies. 
 ## How it was made
 
 Codex (GPT-6) researched, wrote and implemented the project. OpenAI image generation created the atelier illustration. The image model version and token totals were unavailable.
+
+## Docker
+
+Run `docker compose up --build` to serve the production build locally. See the [Docker guide](docs/docker.md) for the port, development and validation commands.

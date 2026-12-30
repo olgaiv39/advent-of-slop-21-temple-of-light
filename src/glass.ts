@@ -1,17 +1,7 @@
-import { H, W, materials, type Design, type Glass, type Material } from './designs';
+import { H, W, materials, type Design, type Glass, type Material } from './designs.ts';
+import { projectedColor, visibleColor } from './optics.ts';
 
-export const clamp = (x:number,min=0,max=1) => Math.max(min,Math.min(max,x));
-export function rgb(hex:string) {
-  const num=Number.parseInt(hex.slice(1),16);
-  return [num>>16&255,num>>8&255,num&255] as const;
-}
-const cssRgb = (values:readonly number[]) => 'rgb('+values.map(x=>Math.round(clamp(x,0,255))).join(' ')+')';
-export function visibleColor(g:Glass) {
-  const mix=(100-g.transmission)*.004+(g.material==='Frosted'?.09:0);
-  return cssRgb(rgb(g.color).map((value,i)=>value*(1-mix)+[235,221,183][i]!*mix));
-}
 const strength:Record<Material,number>={Cathedral:.46,Frosted:.68,Rippled:.73,Opalescent:.76,Hammered:.71};
-const spread:Record<Material,number>={Cathedral:1,Frosted:.60,Rippled:.85,Opalescent:.74,Hammered:.88};
 
 function makeTexture(material:Material) {
   const size=material==='Opalescent'?212:128;
@@ -90,8 +80,7 @@ export function rebuildOptics(design:Design,lookup:(i:number)=>Glass){
   const c=optical.getContext('2d')!;
   c.clearRect(0,0,W,H);c.fillStyle='#777052'; c.fillRect(0,0,W,H);
   pathsFor(design).forEach((path,i)=>{
-    const g=lookup(i), level=(.22+g.transmission*.0076)*spread[g.material];
-    c.fillStyle=cssRgb(rgb(g.color).map(channel=>Math.min(255,(25+channel*1.1)*level)));
+    c.fillStyle=projectedColor(lookup(i));
     c.fill(path);c.strokeStyle='#16140d';c.lineWidth=2.7;c.stroke(path);
   });
   return optical;

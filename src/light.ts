@@ -1,5 +1,5 @@
-import { H, W } from './designs';
-import { clamp } from './glass';
+import { H, W } from './designs.ts';
+import { clamp } from './optics.ts';
 
 export const room = { width:1672, height:941, pane:{x:580,y:147,width:700,height:416}, floor:694 };
 export const moments = [
@@ -30,7 +30,7 @@ export function projectFloor(canvas:HTMLCanvasElement, composition:HTMLCanvasEle
   const floorY=(t:number)=>far+(near-far)*(t/(.81+.19*t));
   const sections=70;
   // Stretch the cached window into narrow projective strips on the floor plane.
-  // Strip height contracts towards the distant edge, with the top of the glass
+  // Strip height contracts towards the sill edge, with the top of the glass
   // casting farther into the room than the sill.
   for(let i=0;i<sections;i++){
     const a=i/sections,b=(i+1)/sections,srcHeight=H/sections;

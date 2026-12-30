@@ -54,6 +54,42 @@ async function main(){
     },value);
     await frames(p);
   }
+  async function projection(p){
+    await frames(p);
+    return p.evaluate(()=>{
+      const floor=document.getElementById('floor-light');
+      const sample=Object.assign(document.createElement('canvas'),{width:192,height:108});
+      const c=sample.getContext('2d');
+      c.drawImage(floor,0,0,sample.width,sample.height);
+      const data=c.getImageData(0,0,sample.width,sample.height).data;
+      let left=sample.width,right=-1,bottom=-1;
+      for(let i=3;i<data.length;i+=4){
+        if(data[i]<32)continue;
+        const pixel=(i-3)/4,x=pixel%sample.width,y=Math.floor(pixel/sample.width);
+        left=Math.min(left,x);right=Math.max(right,x);bottom=Math.max(bottom,y);
+      }
+      return {data:Array.from(data),left,right,bottom,
+        stamp:document.getElementById('time').textContent,opacity:Number(floor.style.opacity)};
+    });
+  }
+  function projectionDelta(a,b){
+    let changed=0,large=0;
+    for(let i=0;i<a.data.length;i+=4){
+      let difference=0;
+      for(let j=0;j<4;j++)difference+=Math.abs(a.data[i+j]-b.data[i+j]);
+      if(difference>3)changed++;
+      if(difference>12)large++;
+    }
+    return {changed,large};
+  }
+  function projectionChanged(actual,previous){
+    assert(projectionDelta(actual,previous).large>0,'Expected at least one visibly changed projection sample');
+  }
+  function projectionRestored(actual,previous){
+    assert(projectionDelta(actual,previous).changed<=2,'Expected the original projected light to return');
+    assert.deepEqual([actual.left,actual.right,actual.bottom],[previous.left,previous.right,previous.bottom]);
+  }
+
   async function exportPng(p,id,name,expected){
     const [download]=await Promise.all([p.waitForEvent('download'),p.locator(id).click()]);
     const bytes=await fs.readFile(await download.path());
@@ -89,6 +125,7 @@ async function main(){
     const originalFill=await selected.locator('.dye').getAttribute('fill');
     const originalMaterial=await desktop.locator('#material').inputValue();
 
+    const originalProjection=await projection(desktop);
     await desktop.evaluate(()=>{
       const c=document.getElementById('floor-light');
       window.beforeLight=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
@@ -112,19 +149,29 @@ async function main(){
     });
     assert(delta.changed>8&&delta.red>0&&delta.changed<delta.lit/2&&delta.geometry<3,JSON.stringify(delta));
 
+    const colouredProjection=await projection(desktop);
+    projectionChanged(colouredProjection,originalProjection);
+    let frostedProjection;
     for(const material of ['Frosted','Rippled','Opalescent','Hammered','Cathedral']){
       await desktop.locator('#material').selectOption(material);
       await selected.locator(`path[fill="url(#tex-${material})"]`).waitFor();
+      if(material==='Frosted')frostedProjection=await projection(desktop);
     }
+    const cathedralProjection=await projection(desktop);
+    projectionChanged(cathedralProjection,frostedProjection);
     await desktop.locator('#transmission').evaluate(input=>{
       input.value='48';input.dispatchEvent(new Event('input',{bubbles:true}));
       input.dispatchEvent(new Event('change',{bubbles:true}));
     });
     assert.equal((await state(desktop)).entries[0].edits[point.index].transmission,48);
+    const transmitted=await projection(desktop);
+    projectionChanged(transmitted,cathedralProjection);
     await desktop.locator('#undo').click();
     assert.notEqual(await desktop.locator('#transmission').inputValue(),'48');
+    projectionRestored(await projection(desktop),cathedralProjection);
     await desktop.locator('#redo').click();
     assert.equal(await desktop.locator('#transmission').inputValue(),'48');
+    projectionRestored(await projection(desktop),transmitted);
 
     await desktop.locator('#eyedropper').click();
     const [x,y]=[point.x-35,point.y-60];
@@ -142,7 +189,9 @@ async function main(){
 
     await desktop.locator('#blank').click();
     assert.equal(Object.keys((await state(desktop)).entries[0].edits).length,await desktop.locator('#window [data-piece]').count());
+    projectionChanged(await projection(desktop),originalProjection);
     await desktop.locator('#original').click();
+    projectionRestored(await projection(desktop),originalProjection);
     assert.equal(await selected.locator('.dye').getAttribute('fill'),originalFill);
     assert.equal(await desktop.locator('#material').inputValue(),originalMaterial);
 
@@ -155,10 +204,18 @@ async function main(){
     await desktop.locator('#design').selectOption('0');
     await desktop.getByRole('button',{name:'Morning',exact:true}).click();await frames(desktop);
     const morning=await desktop.locator('#floor-light').evaluate(c=>c.toDataURL());
+    const morningProjection=await projection(desktop);
     await photograph(desktop,'morning');
+    await desktop.getByRole('button',{name:'Noon',exact:true}).click();
+    const noonProjection=await projection(desktop);
+    assert.equal(noonProjection.stamp,'13:00');
+    assert(noonProjection.opacity>morningProjection.opacity&&noonProjection.bottom<morningProjection.bottom);
     await desktop.getByRole('button',{name:'Golden hour',exact:true}).click();await frames(desktop);
     const golden=await desktop.locator('#floor-light').evaluate(c=>c.toDataURL());
     assert.notEqual(morning,golden);
+    const goldenProjection=await projection(desktop);
+    assert.equal(goldenProjection.stamp,'17:24');
+    assert(goldenProjection.left>morningProjection.left&&goldenProjection.right>morningProjection.right);
     await photograph(desktop,'golden-hour');
 
     await desktop.locator('#exhibit').click();
@@ -170,29 +227,70 @@ async function main(){
     await desktop.waitForFunction(t=>document.getElementById('exhibit-time').textContent!==t,time);
     await desktop.locator('#exhibit-cycle').click();
     await desktop.locator('#exit').click();
+    await desktop.locator('#cycle').click();
+    await desktop.getByRole('button',{name:'Morning',exact:true}).click();
+    const manualProjection=await projection(desktop);
+    assert.equal(manualProjection.stamp,'09:24');
+    assert.equal(await desktop.locator('#cycle').getAttribute('aria-pressed'),'false');
+    projectionRestored(manualProjection,morningProjection);
     await desktop.locator('#window').focus();
     await desktop.keyboard.press('ArrowRight');
     await colour(desktop,'#af353e');
     const finalSelected=await desktop.locator('#window .selected').getAttribute('data-piece');
+    const savedProjection=await projection(desktop);
+    await desktop.locator('#design').selectOption('1');
+    const savedHourIrises=await projection(desktop);
+    projectionChanged(savedHourIrises,savedProjection);
+    assert.deepEqual((await state(desktop)).entries[1].edits,{});
+    await desktop.locator('#design').selectOption('0');
+    projectionRestored(await projection(desktop),savedProjection);
     await desktop.locator('#print').click();
     await desktop.locator('#title').fill('Evening at the atelier');
     await desktop.locator('#signature').fill('Studio sample');
     await exportPng(desktop,'#flat-export','window',[2800,1661]);
     await exportPng(desktop,'#framed-export','exhibition-print',[3000,2280]);
+
+    // Give the user time to close the export dialog and switch designs while the PNG is in flight.
+    await desktop.evaluate(()=>{
+      const decode=Image.prototype.decode;
+      Image.prototype.decode=function(){
+        Image.prototype.decode=decode;
+        return new Promise(resolve=>{window.resumePrint=resolve;}).then(()=>decode.call(this));
+      };
+    });
+    const [heldDownload]=await Promise.all([
+      desktop.waitForEvent('download'),
+      (async()=>{
+        await desktop.locator('#flat-export').click();
+        await desktop.waitForFunction(()=>typeof window.resumePrint==='function');
+        await desktop.locator('#close-print').click();
+        await desktop.locator('#design').selectOption('1');
+        await desktop.evaluate(()=>{window.resumePrint();delete window.resumePrint;});
+      })(),
+    ]);
+    assert.equal(heldDownload.suggestedFilename(),'peacock.png');
+    assert.deepEqual(pngSize(await fs.readFile(await heldDownload.path())),[2800,1661]);
+    projectionRestored(await projection(desktop),savedHourIrises);
+    await desktop.locator('#design').selectOption('0');
+
     await desktop.reload();await enter(desktop);
     assert.equal((await state(desktop)).entries[0].edits[finalSelected].color,'#af353e');
+    projectionRestored(await projection(desktop),savedProjection);
     await desktop.locator('#print').click();
     assert.equal(await desktop.locator('#title').inputValue(),'Evening at the atelier');
     assert.equal(await desktop.locator('#signature').inputValue(),'Studio sample');
 
-    const mobile=await setup({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const mobile=await setup({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
     await noOverflow(mobile);
     await photograph(mobile,'mobile');
     await mobile.getByRole('button',{name:/Enter the atelier/}).tap();
     point=await pickPoint(mobile);await mobile.touchscreen.tap(point.x,point.y);
     assert.equal(await mobile.locator('#window .selected').getAttribute('data-piece'),String(point.index));
+    const mobileOriginal=await projection(mobile);
     await mobile.locator('#swatches button').nth(3).tap();
     assert((await state(mobile)).entries[0].edits[point.index]);
+    const mobileEdited=await projection(mobile);
+    projectionChanged(mobileEdited,mobileOriginal);
     await noOverflow(mobile);await photograph(mobile,'mobile-editing',true);
     await mobile.evaluate(()=>scrollTo(0,0));
     const pinch=await mobile.context().newCDPSession(mobile);
@@ -207,6 +305,7 @@ async function main(){
     await mobile.locator('#fit').tap();
     await mobile.setViewportSize({width:844,height:390});
     await noOverflow(mobile);
+    projectionRestored(await projection(mobile),mobileEdited);
 
     const social=await setup({viewport:{width:1200,height:630}});
     assert.match(await social.locator('meta[property="og:image"]').getAttribute('content'),/github\.io\/advent-of-slop-21-temple-of-light\/preview\.png$/);

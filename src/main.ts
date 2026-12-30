@@ -1,9 +1,10 @@
 import './style.css';
 import { designs, H, W, materials, type Glass, type Material } from './designs';
-import { clamp, glassMarkup, pieceMarkup, rebuildOptics } from './glass';
+import { glassMarkup, pieceMarkup, rebuildOptics } from './glass';
 import { defaultPiece, getCollection, palettes, storeCollection, type Edits } from './collection';
 import { moments, projectFloor, room, sunlight, timeText } from './light';
 import { makePrint } from './print';
+import { clamp } from './optics';
 
 const state=getCollection();
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -321,9 +322,11 @@ async function download(framed:boolean){
   active.disabled=true;
   setText('export-status','Preparing your PNG…');
   try {
-    const blob=await makePrint(design(),getPiece,entry().title,entry().signature,framed);
+    const artwork=design();
+    const {edits,title,signature}=entry();
+    const blob=await makePrint(artwork,i=>defaultPiece(artwork,i,edits),title,signature,framed);
     const url=URL.createObjectURL(blob);
-    const anchor=Object.assign(document.createElement('a'),{href:url,download:design().id+(framed?'-exhibition-print.png':'.png')});
+    const anchor=Object.assign(document.createElement('a'),{href:url,download:artwork.id+(framed?'-exhibition-print.png':'.png')});
     anchor.click();
     setTimeout(()=>URL.revokeObjectURL(url),20000);
     setText('export-status','PNG ready.');

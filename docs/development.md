@@ -6,10 +6,10 @@ Use Node from `.nvmrc` and pnpm from `package.json` (pnpm@11.5.2). Install depen
 
 ## Checks
 
-- The runtime and build checks run through CI.
+- `pnpm test` runs the deterministic daylight, projection, glass colour, and collection checks with Node.
 
 CI validates the compiled HTML, repository-relative entry assets, Advent badge and social preview. Browser checks use Playwright 1.58.2 and the hosted Ubuntu Chrome build (the runner version is logged) at the GitHub Pages repository subpath. Browser checks cover 1440 × 900 and 390 × 844.
-- `CAPTURE=1 PLAY_URL="$url" node tests/browser.cjs`
+- `PLAY_URL="$url" node tests/browser.cjs` runs the atelier journey, including projected-light updates and both PNG exports. Set `CAPTURE=1` when you intend to write the review images.
 
 To run the smoke test locally, install `playwright@1.58.2` with npm in a temporary directory, run its `playwright install chromium`, and set `NODE_PATH` to that directory’s `node_modules`. Build the site, copy `dist` into a directory named `advent-of-slop-21-temple-of-light` under the HTTP server root, and run `node scripts/ci-browser.cjs http://127.0.0.1:4173/advent-of-slop-21-temple-of-light/`. Set `VITE_SITE_URL` to the canonical Pages URL when building for release.
 

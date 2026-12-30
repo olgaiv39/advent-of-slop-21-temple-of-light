@@ -1,4 +1,4 @@
-import { designs, materials, type Design, type Glass } from './designs';
+import { designs, materials, type Design, type Glass } from './designs.ts';
 
 export type Edits = Record<number,Glass>;
 type Entry = { edits:Edits; title:string; signature:string };
